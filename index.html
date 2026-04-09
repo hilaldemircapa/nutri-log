@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="NutriLog">
+<meta name="theme-color" content="#8B3A2A">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.svg">
+<title>NutriLog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --rooibos:#8B3A2A;--rooibos-light:#F5EAE7;--rooibos-mid:#C4795E;
+  --sunset:#D4895A;--sunset-light:#FAF0E8;--sunset-mid:#B86E3A;
+  --cloudburst:#2C4A6E;--cloudburst-light:#E8EFF7;--cloudburst-mid:#5A7FA8;
+  --bg:#FAF8F5;--surface:#FFFFFF;--surface2:#F5F3EF;
+  --text:#1A1410;--text2:#6B5E52;--text3:#A99A8E;
+  --border:#E8E0D8;--border2:#D4C8BE;
+  --green:#2D6A4F;--green-light:#E8F5EE;
+  --red:#A32D2D;--red-light:#FCEAEA;
+  --amber:#7A5100;--amber-light:#FFF3D6;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+  --ff-display:'Cormorant Garamond',Georgia,serif;
+  --ff-mono:'DM Mono',monospace;
+  --ff-body:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--ff-body);font-size:16px;line-height:1.5;overflow-x:hidden}
+
+/* Layout */
+#app{display:flex;flex-direction:column;min-height:100%;max-width:480px;margin:0 auto}
+#header{position:sticky;top:0;z-index:100;background:var(--bg);padding:calc(var(--safe-top) + 12px) 20px 12px;border-bottom:1px solid var(--border)}
+#scroll-body{flex:1;overflow-y:auto;padding:0 0 calc(var(--safe-bot) + 90px)}
+section{padding:20px}
+section+section{border-top:1px solid var(--border)}
+
+/* Header */
+.hdr-top{display:flex;justify-content:space-between;align-items:flex-start}
+.hdr-title{font-family:var(--ff-display);font-size:28px;font-weight:600;color:var(--rooibos);letter-spacing:-0.5px;line-height:1}
+.hdr-date{font-family:var(--ff-mono);font-size:11px;color:var(--text3);letter-spacing:0.05em;margin-top:2px}
+.hdr-settings-btn{background:none;border:1px solid var(--border2);border-radius:8px;padding:6px 10px;font-size:12px;color:var(--text2);cursor:pointer;font-family:var(--ff-body)}
+
+/* Macro ring summary */
+.macro-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0}
+.macro-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:12px 14px}
+.mc-label{font-size:11px;color:var(--text3);margin-bottom:4px;letter-spacing:0.04em;text-transform:uppercase;font-family:var(--ff-mono)}
+.mc-val{font-size:22px;font-weight:600;line-height:1;font-family:var(--ff-display)}
+.mc-val.kcal{color:var(--rooibos)}
+.mc-val.protein{color:var(--cloudburst)}
+.mc-of{font-size:12px;color:var(--text3);font-family:var(--ff-mono)}
+.mc-bar-wrap{margin-top:8px;height:3px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.mc-bar{height:3px;border-radius:2px;transition:width .4s ease}
+.mc-bar.kcal{background:var(--rooibos)}
+.mc-bar.protein{background:var(--cloudburst)}
+.mc-remain{font-size:11px;color:var(--text3);margin-top:4px;font-family:var(--ff-mono)}
+.mc-remain.over{color:var(--red)}
+.mc-remain.done{color:var(--green)}
+
+/* Secondary macros row */
+.macro-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.mr-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 10px;text-align:center}
+.mr-val{font-size:15px;font-weight:600;font-family:var(--ff-display);color:var(--text)}
+.mr-label{font-size:10px;color:var(--text3);font-family:var(--ff-mono);margin-top:1px}
+.mr-target{font-size:10px;color:var(--text3);font-family:var(--ff-mono)}
+
+/* Section headings */
+.sec-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.sec-title{font-family:var(--ff-mono);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3)}
+.sec-action{font-size:12px;color:var(--rooibos);background:none;border:none;cursor:pointer;font-family:var(--ff-body)}
+
+/* Meals list */
+.meals-list{display:flex;flex-direction:column;gap:8px}
+.meal-item{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px 12px;animation:slideIn .2s ease}
+@keyframes slideIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.meal-thumb{width:46px;height:46px;border-radius:10px;overflow:hidden;flex-shrink:0;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:22px}
+.meal-thumb img{width:100%;height:100%;object-fit:cover}
+.meal-info{flex:1;min-width:0}
+.meal-name{font-size:14px;font-weight:500;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meal-sub{font-size:11px;color:var(--text3);font-family:var(--ff-mono);margin-top:2px}
+.meal-kcal{font-size:16px;font-weight:600;color:var(--rooibos);font-family:var(--ff-display);flex-shrink:0}
+.meal-del{background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:4px;line-height:1;flex-shrink:0}
+.empty-state{text-align:center;padding:28px 16px;background:var(--surface2);border-radius:14px;border:1px dashed var(--border2)}
+.empty-state p{font-size:13px;color:var(--text3)}
+
+/* FAB add button */
+#fab{position:fixed;bottom:calc(var(--safe-bot) + 24px);left:50%;transform:translateX(-50%);z-index:200;background:var(--rooibos);color:#fff;border:none;border-radius:50px;padding:14px 32px;font-size:15px;font-weight:500;cursor:pointer;box-shadow:0 4px 20px rgba(139,58,42,.35);display:flex;align-items:center;gap:8px;transition:transform .15s,box-shadow .15s;font-family:var(--ff-body);white-space:nowrap}
+#fab:active{transform:translateX(-50%) scale(0.96);box-shadow:0 2px 10px rgba(139,58,42,.25)}
+#fab svg{width:18px;height:18px;flex-shrink:0}
+
+/* Modal overlay */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(26,20,16,.5);z-index:300;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal-sheet{background:var(--bg);border-radius:20px 20px 0 0;width:100%;max-width:480px;max-height:92vh;overflow-y:auto;padding:0 0 calc(var(--safe-bot) + 20px);animation:sheetUp .25s ease}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:.5}to{transform:translateY(0);opacity:1}}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:12px auto 16px}
+.modal-header{padding:0 20px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
+.modal-title{font-family:var(--ff-display);font-size:22px;font-weight:600;color:var(--text)}
+.modal-close{background:none;border:none;font-size:22px;color:var(--text3);cursor:pointer;padding:4px;line-height:1}
+.modal-body{padding:20px}
+
+/* Log modal — method picker */
+.method-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:20px}
+.method-btn{display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 8px;background:var(--surface);border:1px solid var(--border);border-radius:14px;cursor:pointer;transition:all .15s;font-family:var(--ff-body)}
+.method-btn:active{transform:scale(0.96)}
+.method-btn.active{border-color:var(--rooibos);background:var(--rooibos-light)}
+.method-icon{font-size:24px}
+.method-label{font-size:12px;color:var(--text2);font-weight:500}
+.method-btn.active .method-label{color:var(--rooibos)}
+
+/* Log modal — input areas */
+.log-section{margin-bottom:16px}
+.log-upload{border:1.5px dashed var(--border2);border-radius:14px;padding:28px 16px;text-align:center;cursor:pointer;background:var(--surface2);transition:all .15s;display:block;width:100%}
+.log-upload:active{background:var(--rooibos-light);border-color:var(--rooibos-mid)}
+.log-upload input{display:none}
+.log-upload-icon{font-size:28px;margin-bottom:6px}
+.log-upload-text{font-size:13px;color:var(--text3)}
+.log-preview{width:100%;max-height:180px;object-fit:cover;border-radius:12px;display:block}
+.log-input{width:100%;padding:12px 14px;border:1px solid var(--border);border-radius:12px;font-size:15px;font-family:var(--ff-body);background:var(--surface);color:var(--text);outline:none;transition:border .15s}
+.log-input:focus{border-color:var(--rooibos-mid)}
+.log-input::placeholder{color:var(--text3)}
+.log-label{font-size:12px;color:var(--text3);font-family:var(--ff-mono);letter-spacing:0.05em;text-transform:uppercase;margin-bottom:6px;display:block}
+
+/* AI result card */
+.ai-card{background:var(--cloudburst-light);border:1px solid var(--cloudburst-mid);border-radius:14px;padding:14px 16px;margin-bottom:16px;animation:slideIn .2s ease}
+.ai-card-name{font-family:var(--ff-display);font-size:18px;font-weight:600;color:var(--cloudburst);margin-bottom:10px}
+.ai-macros-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.ai-macro-item{text-align:center;background:rgba(255,255,255,.6);border-radius:8px;padding:8px 4px}
+.ai-macro-val{font-size:16px;font-weight:600;font-family:var(--ff-display);color:var(--text)}
+.ai-macro-lbl{font-size:10px;color:var(--text3);font-family:var(--ff-mono);text-transform:uppercase}
+.ai-macros-extra{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.ai-macro-sm{text-align:center}
+.ai-macro-sm-val{font-size:13px;font-weight:500;color:var(--text)}
+.ai-macro-sm-lbl{font-size:10px;color:var(--text3);font-family:var(--ff-mono)}
+
+/* Buttons */
+.btn{padding:13px 20px;border-radius:12px;font-size:15px;font-weight:500;cursor:pointer;border:none;font-family:var(--ff-body);transition:all .15s;display:flex;align-items:center;justify-content:center;gap:6px}
+.btn:active{transform:scale(0.97)}
+.btn-primary{background:var(--rooibos);color:#fff;width:100%}
+.btn-primary:disabled{opacity:.5;cursor:not-allowed}
+.btn-secondary{background:var(--surface);border:1px solid var(--border2);color:var(--text2);width:100%}
+.btn-sm{padding:8px 16px;font-size:13px;border-radius:9px}
+.btn-row{display:flex;gap:10px;margin-top:12px}
+.btn-row .btn{flex:1}
+
+/* Pantry */
+.pantry-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.pantry-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px;background:var(--surface);border:1px solid var(--border);border-radius:12px;font-size:13px;color:var(--text2);cursor:pointer;font-family:var(--ff-body);transition:all .15s}
+.pantry-btn:active{background:var(--sunset-light);border-color:var(--sunset)}
+.pantry-btn input{display:none}
+.pantry-add-row{display:flex;gap:8px;margin-bottom:12px}
+.pantry-add-row .log-input{flex:1}
+.pantry-add-row .btn{padding:12px 16px;width:auto;flex-shrink:0}
+.pantry-tags{display:flex;flex-wrap:wrap;gap:6px}
+.p-tag{display:flex;align-items:center;gap:4px;padding:5px 10px;background:var(--sunset-light);border:1px solid var(--sunset);border-radius:20px;font-size:12px;color:var(--sunset-mid)}
+.p-tag button{background:none;border:none;cursor:pointer;color:var(--sunset-mid);font-size:14px;line-height:1;padding:0}
+
+/* Suggestions */
+.suggestion-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;margin-bottom:10px;animation:slideIn .2s ease}
+.sc-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px}
+.sc-name{font-family:var(--ff-display);font-size:17px;font-weight:600;color:var(--text)}
+.sc-kcal{font-size:14px;font-weight:600;color:var(--rooibos);font-family:var(--ff-mono)}
+.sc-desc{font-size:13px;color:var(--text2);margin-bottom:8px;line-height:1.5}
+.sc-macros{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.sc-macro{font-size:11px;color:var(--text3);font-family:var(--ff-mono)}
+.sc-macro span{color:var(--text2);font-weight:500}
+.sc-add{padding:8px 18px;background:var(--rooibos-light);border:1px solid var(--rooibos-mid);border-radius:9px;color:var(--rooibos);font-size:13px;cursor:pointer;font-family:var(--ff-body);font-weight:500;transition:all .15s}
+.sc-add:active{background:var(--rooibos);color:#fff}
+
+/* Settings modal */
+.settings-group{margin-bottom:20px}
+.settings-group-title{font-family:var(--ff-mono);font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.settings-field{display:flex;flex-direction:column;gap:5px}
+.settings-field label{font-size:12px;color:var(--text2)}
+.settings-field input{padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:15px;font-family:var(--ff-body);background:var(--surface);color:var(--text);outline:none}
+.settings-field input:focus{border-color:var(--cloudburst-mid)}
+
+/* Loading dots */
+.dots{display:inline-flex;gap:3px;vertical-align:middle}
+.dots span{width:5px;height:5px;border-radius:50%;background:currentColor;animation:dot 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}
+.dots span:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,100%{opacity:.25;transform:translateY(0)}50%{opacity:1;transform:translateY(-2px)}}
+
+/* Toast */
+#toast{position:fixed;bottom:calc(var(--safe-bot) + 90px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--text);color:#fff;padding:10px 20px;border-radius:10px;font-size:13px;z-index:500;opacity:0;transition:all .25s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div class="hdr-top">
+      <div>
+        <div class="hdr-title">NutriLog</div>
+        <div class="hdr-date" id="hdr-date"></div>
+      </div>
+      <button class="hdr-settings-btn" onclick="openSettings()">⚙ Targets</button>
+    </div>
+    <div class="macro-summary" style="margin-top:14px">
+      <div class="macro-card">
+        <div class="mc-label">Calories</div>
+        <div class="mc-val kcal" id="m-kcal">0</div>
+        <div class="mc-of" id="m-kcal-of">/ 1800 kcal</div>
+        <div class="mc-bar-wrap"><div class="mc-bar kcal" id="bar-kcal" style="width:0%"></div></div>
+        <div class="mc-remain" id="rem-kcal">1800 remaining</div>
+      </div>
+      <div class="macro-card">
+        <div class="mc-label">Protein</div>
+        <div class="mc-val protein" id="m-protein">0g</div>
+        <div class="mc-of" id="m-protein-of">/ 150g min</div>
+        <div class="mc-bar-wrap"><div class="mc-bar protein" id="bar-protein" style="width:0%"></div></div>
+        <div class="mc-remain" id="rem-protein">150g to go</div>
+      </div>
+    </div>
+    <div class="macro-row">
+      <div class="mr-item">
+        <div class="mr-val" id="m-carbs">0g</div>
+        <div class="mr-label">carbs</div>
+        <div class="mr-target" id="t-carbs">/ —</div>
+      </div>
+      <div class="mr-item">
+        <div class="mr-val" id="m-netcarbs">0g</div>
+        <div class="mr-label">net carbs</div>
+        <div class="mr-target" id="t-netcarbs">/ —</div>
+      </div>
+      <div class="mr-item">
+        <div class="mr-val" id="m-fat">0g</div>
+        <div class="mr-label">fat</div>
+        <div class="mr-target" id="t-fat">/ —</div>
+      </div>
+      <div class="mr-item">
+        <div class="mr-val" id="m-fibre">0g</div>
+        <div class="mr-label">fibre</div>
+        <div class="mr-target" id="t-fibre">/ —</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="scroll-body">
+    <section>
+      <div class="sec-head"><span class="sec-title">Meals today</span></div>
+      <div class="meals-list" id="meals-list">
+        <div class="empty-state" id="meals-empty"><p>No meals logged yet</p></div>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-head">
+        <span class="sec-title">Pantry</span>
+        <button class="sec-action" onclick="clearPantry()">Clear all</button>
+      </div>
+      <div class="pantry-actions">
+        <label class="pantry-btn">
+          <input type="file" accept="image/*" onchange="handlePantryPhoto(event)">
+          📷 Photo fridge
+        </label>
+        <label class="pantry-btn">
+          <input type="file" accept="image/*" capture="environment" onchange="handleBarcodePhoto(event)">
+          🔲 Scan barcode
+        </label>
+      </div>
+      <div class="pantry-add-row">
+        <input class="log-input" id="pantry-input" placeholder="Add ingredient…" onkeydown="if(event.key==='Enter')addPantryItem()">
+        <button class="btn btn-secondary btn-sm" onclick="addPantryItem()">Add</button>
+      </div>
+      <div class="pantry-tags" id="pantry-tags"><span style="font-size:13px;color:var(--text3)">No ingredients yet</span></div>
+    </section>
+
+    <section>
+      <div class="sec-head"><span class="sec-title">Suggestions</span></div>
+      <button class="btn btn-secondary" id="suggest-btn" onclick="getSuggestions()" style="margin-bottom:14px">
+        Suggest meals for remaining targets
+      </button>
+      <div id="suggestions-area"></div>
+    </section>
+  </div>
+</div>
+
+<button id="fab" onclick="openLogModal()">
+  <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="9" r="7.5"/><line x1="9" y1="5.5" x2="9" y2="12.5"/><line x1="5.5" y1="9" x2="12.5" y2="9"/></svg>
+  Log meal
+</button>
+
+<!-- Log Modal -->
+<div class="modal-overlay" id="log-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title">Log a meal</span>
+      <button class="modal-close" onclick="closeLogModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="method-grid">
+        <button class="method-btn active" id="method-photo" onclick="setMethod('photo')">
+          <span class="method-icon">📷</span>
+          <span class="method-label">Photo</span>
+        </button>
+        <button class="method-btn" id="method-barcode" onclick="setMethod('barcode')">
+          <span class="method-icon">🔲</span>
+          <span class="method-label">Barcode</span>
+        </button>
+        <button class="method-btn" id="method-text" onclick="setMethod('text')">
+          <span class="method-icon">✏️</span>
+          <span class="method-label">Type name</span>
+        </button>
+      </div>
+
+      <div id="input-photo" class="log-section">
+        <label class="log-upload" id="photo-label">
+          <input type="file" accept="image/*" id="photo-file" onchange="handleMealPhoto(event)">
+          <div id="photo-hint"><div class="log-upload-icon">📷</div><div class="log-upload-text">Tap to take or upload a photo</div></div>
+          <img id="photo-preview" class="log-preview" style="display:none">
+        </label>
+      </div>
+
+      <div id="input-barcode" class="log-section" style="display:none">
+        <label class="log-upload">
+          <input type="file" accept="image/*" capture="environment" id="barcode-file" onchange="handleBarcodeInput(event)">
+          <div class="log-upload-icon">🔲</div>
+          <div class="log-upload-text">Scan a product barcode</div>
+        </label>
+      </div>
+
+      <div id="input-text" class="log-section" style="display:none">
+        <span class="log-label">Food name or description</span>
+        <input class="log-input" id="food-text" placeholder="e.g. avocado, grilled salmon, porridge with oat milk…" onkeydown="if(event.key==='Enter')analyseFood()">
+      </div>
+
+      <div id="ai-result" style="display:none"></div>
+
+      <button class="btn btn-primary" id="analyse-btn" onclick="analyseFood()">
+        Analyse with AI
+      </button>
+      <button class="btn btn-secondary" style="margin-top:8px" onclick="closeLogModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settings-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title">Daily targets</span>
+      <button class="modal-close" onclick="closeSettings()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="settings-group">
+        <div class="settings-group-title">Calorie & Protein</div>
+        <div class="settings-grid">
+          <div class="settings-field">
+            <label>Calories (max)</label>
+            <input type="number" id="s-kcal" placeholder="e.g. 1800" inputmode="numeric">
+          </div>
+          <div class="settings-field">
+            <label>Protein min (g)</label>
+            <input type="number" id="s-protein" placeholder="e.g. 150" inputmode="numeric">
+          </div>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-group-title">Other targets (optional)</div>
+        <div class="settings-grid">
+          <div class="settings-field">
+            <label>Carbs max (g)</label>
+            <input type="number" id="s-carbs" placeholder="e.g. 200" inputmode="numeric">
+          </div>
+          <div class="settings-field">
+            <label>Net carbs max (g)</label>
+            <input type="number" id="s-netcarbs" placeholder="e.g. 150" inputmode="numeric">
+          </div>
+          <div class="settings-field">
+            <label>Fat max (g)</label>
+            <input type="number" id="s-fat" placeholder="e.g. 70" inputmode="numeric">
+          </div>
+          <div class="settings-field">
+            <label>Fibre min (g)</label>
+            <input type="number" id="s-fibre" placeholder="e.g. 25" inputmode="numeric">
+          </div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="saveSettings()">Save targets</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const STORE = 'nutri_v2';
+let state = {
+  meals: [],
+  pantry: [],
+  targets: { kcal: 1800, protein: 150, carbs: null, netcarbs: null, fat: null, fibre: null },
+  method: 'photo',
+  pendingPhotoB64: null,
+  pendingPhotoData: null,
+  pendingBarcodeB64: null,
+};
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORE);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    const today = new Date().toDateString();
+    state.meals = d.date === today ? (d.meals || []) : [];
+    state.pantry = d.pantry || [];
+    state.targets = { ...state.targets, ...(d.targets || {}) };
+  } catch(e) {}
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORE, JSON.stringify({
+      date: new Date().toDateString(),
+      meals: state.meals,
+      pantry: state.pantry,
+      targets: state.targets,
+    }));
+  } catch(e) {}
+}
+
+function totals() {
+  return state.meals.reduce((a, m) => ({
+    kcal: a.kcal + (m.kcal||0),
+    protein: a.protein + (m.protein||0),
+    carbs: a.carbs + (m.carbs||0),
+    fat: a.fat + (m.fat||0),
+    fibre: a.fibre + (m.fibre||0),
+    sugar_alcohols: a.sugar_alcohols + (m.sugar_alcohols||0),
+  }), { kcal:0, protein:0, carbs:0, fat:0, fibre:0, sugar_alcohols:0 });
+}
+
+function netCarbs(t) { return Math.max(0, t.carbs - t.fibre - t.sugar_alcohols); }
+
+function renderAll() {
+  renderHeader();
+  renderMeals();
+  renderPantry();
+}
+
+function renderHeader() {
+  const t = totals();
+  const nc = netCarbs(t);
+  const { kcal: maxK, protein: minP, carbs: maxC, netcarbs: maxNC, fat: maxF, fibre: minFi } = state.targets;
+
+  document.getElementById('hdr-date').textContent = new Date().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long' });
+
+  // Kcal
+  document.getElementById('m-kcal').textContent = Math.round(t.kcal);
+  document.getElementById('m-kcal-of').textContent = `/ ${maxK} kcal`;
+  const kPct = Math.min((t.kcal / maxK) * 100, 100);
+  const kBar = document.getElementById('bar-kcal');
+  kBar.style.width = kPct + '%';
+  kBar.style.background = t.kcal > maxK ? 'var(--red)' : 'var(--rooibos)';
+  const kRem = document.getElementById('rem-kcal');
+  const kLeft = maxK - Math.round(t.kcal);
+  kRem.textContent = kLeft < 0 ? `${Math.abs(kLeft)} over limit` : `${kLeft} remaining`;
+  kRem.className = 'mc-remain' + (kLeft < 0 ? ' over' : '');
+
+  // Protein
+  document.getElementById('m-protein').textContent = Math.round(t.protein) + 'g';
+  document.getElementById('m-protein-of').textContent = `/ ${minP}g min`;
+  const pPct = Math.min((t.protein / minP) * 100, 100);
+  const pBar = document.getElementById('bar-protein');
+  pBar.style.width = pPct + '%';
+  pBar.style.background = t.protein >= minP ? 'var(--green)' : 'var(--cloudburst)';
+  const pRem = document.getElementById('rem-protein');
+  const pLeft = minP - Math.round(t.protein);
+  pRem.textContent = pLeft <= 0 ? 'Target reached!' : `${pLeft}g to go`;
+  pRem.className = 'mc-remain' + (pLeft <= 0 ? ' done' : '');
+
+  // Secondary macros
+  document.getElementById('m-carbs').textContent = Math.round(t.carbs) + 'g';
+  document.getElementById('t-carbs').textContent = maxC ? `/ ${maxC}g` : '/ —';
+  document.getElementById('m-netcarbs').textContent = Math.round(nc) + 'g';
+  document.getElementById('t-netcarbs').textContent = maxNC ? `/ ${maxNC}g` : '/ —';
+  document.getElementById('m-fat').textContent = Math.round(t.fat) + 'g';
+  document.getElementById('t-fat').textContent = maxF ? `/ ${maxF}g` : '/ —';
+  document.getElementById('m-fibre').textContent = Math.round(t.fibre) + 'g';
+  document.getElementById('t-fibre').textContent = minFi ? `/ ${minFi}g` : '/ —';
+}
+
+function renderMeals() {
+  const list = document.getElementById('meals-list');
+  list.querySelectorAll('.meal-item').forEach(el => el.remove());
+  const empty = document.getElementById('meals-empty');
+  if (state.meals.length === 0) { empty.style.display = ''; return; }
+  empty.style.display = 'none';
+  state.meals.forEach((m, i) => {
+    const el = document.createElement('div');
+    el.className = 'meal-item';
+    el.innerHTML = `
+      <div class="meal-thumb">${m.photoData ? `<img src="${m.photoData}" alt="">` : `<span>${m.emoji||'🍽️'}</span>`}</div>
+      <div class="meal-info">
+        <div class="meal-name">${m.name}</div>
+        <div class="meal-sub">${Math.round(m.protein||0)}g prot · ${Math.round(m.carbs||0)}g carbs · ${Math.round(m.fat||0)}g fat</div>
+      </div>
+      <span class="meal-kcal">${Math.round(m.kcal||0)}</span>
+      <button class="meal-del" onclick="deleteMeal(${i})">×</button>
+    `;
+    list.appendChild(el);
+  });
+}
+
+function deleteMeal(i) {
+  state.meals.splice(i, 1);
+  save();
+  renderAll();
+  showToast('Meal removed');
+}
+
+function renderPantry() {
+  const wrap = document.getElementById('pantry-tags');
+  if (state.pantry.length === 0) {
+    wrap.innerHTML = '<span style="font-size:13px;color:var(--text3)">No ingredients yet</span>';
+    return;
+  }
+  wrap.innerHTML = '';
+  state.pantry.forEach((item, i) => {
+    const t = document.createElement('div');
+    t.className = 'p-tag';
+    t.innerHTML = `${item}<button onclick="removePantryItem(${i})">×</button>`;
+    wrap.appendChild(t);
+  });
+}
+
+// Log modal
+function openLogModal() {
+  resetLogModal();
+  document.getElementById('log-modal').classList.add('open');
+}
+function closeLogModal() {
+  document.getElementById('log-modal').classList.remove('open');
+  resetLogModal();
+}
+function resetLogModal() {
+  state.pendingPhotoB64 = null;
+  state.pendingPhotoData = null;
+  state.pendingBarcodeB64 = null;
+  document.getElementById('photo-file').value = '';
+  document.getElementById('barcode-file').value = '';
+  document.getElementById('food-text').value = '';
+  document.getElementById('photo-preview').style.display = 'none';
+  document.getElementById('photo-hint').style.display = '';
+  document.getElementById('ai-result').style.display = 'none';
+  document.getElementById('ai-result').innerHTML = '';
+  document.getElementById('analyse-btn').disabled = false;
+  document.getElementById('analyse-btn').innerHTML = 'Analyse with AI';
+  setMethod('photo');
+}
+
+function setMethod(m) {
+  state.method = m;
+  ['photo','barcode','text'].forEach(id => {
+    document.getElementById('method-' + id).classList.toggle('active', id === m);
+    document.getElementById('input-' + id).style.display = id === m ? '' : 'none';
+  });
+}
+
+function handleMealPhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    state.pendingPhotoData = ev.target.result;
+    state.pendingPhotoB64 = ev.target.result.split(',')[1];
+    const preview = document.getElementById('photo-preview');
+    preview.src = ev.target.result;
+    preview.style.display = 'block';
+    document.getElementById('photo-hint').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function handleBarcodeInput(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => { state.pendingBarcodeB64 = ev.target.result.split(',')[1]; };
+  reader.readAsDataURL(file);
+}
+
+async function analyseFood() {
+  const btn = document.getElementById('analyse-btn');
+  const text = document.getElementById('food-text').value.trim();
+  const hasPhoto = state.method === 'photo' && state.pendingPhotoB64;
+  const hasBarcode = state.method === 'barcode' && state.pendingBarcodeB64;
+  const hasText = state.method === 'text' && text.length > 0;
+
+  if (!hasPhoto && !hasBarcode && !hasText) { showToast('Please add a photo, scan, or food name'); return; }
+
+  btn.disabled = true;
+  btn.innerHTML = `Analysing <span class="dots"><span></span><span></span><span></span></span>`;
+  document.getElementById('ai-result').style.display = 'none';
+
+  const userContent = [];
+  let prompt = '';
+
+  if (hasPhoto) {
+    userContent.push({ type:'image', source:{ type:'base64', media_type:'image/jpeg', data:state.pendingPhotoB64 }});
+    prompt = 'Analyse this meal photo and estimate the nutritional content.';
+  } else if (hasBarcode) {
+    userContent.push({ type:'image', source:{ type:'base64', media_type:'image/jpeg', data:state.pendingBarcodeB64 }});
+    prompt = 'Identify the food product from this barcode or packaging image and provide nutritional info per serving.';
+  } else {
+    prompt = `Food item: "${text}". Provide nutritional estimates for a typical serving.`;
+  }
+
+  prompt += ` Return ONLY a JSON object with these exact keys: name (string), kcal (number), protein (number, grams), carbs (number, grams), fat (number, grams), fibre (number, grams), sugar_alcohols (number, grams, 0 if none), emoji (single food emoji). No markdown, no explanation.`;
+  userContent.push({ type:'text', text:prompt });
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body:JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, messages:[{ role:'user', content:userContent }] })
+    });
+    const data = await res.json();
+    const raw = data.content.map(b => b.text||'').join('').replace(/```json|```/g,'').trim();
+    const meal = JSON.parse(raw);
+    const nc = Math.max(0, (meal.carbs||0) - (meal.fibre||0) - (meal.sugar_alcohols||0));
+
+    const resultEl = document.getElementById('ai-result');
+    resultEl.style.display = '';
+    resultEl.innerHTML = `
+      <div class="ai-card">
+        <div class="ai-card-name">${meal.emoji||'🍽️'} ${meal.name}</div>
+        <div class="ai-macros-grid">
+          <div class="ai-macro-item"><div class="ai-macro-val" style="color:var(--rooibos)">${Math.round(meal.kcal)}</div><div class="ai-macro-lbl">kcal</div></div>
+          <div class="ai-macro-item"><div class="ai-macro-val" style="color:var(--cloudburst)">${Math.round(meal.protein)}g</div><div class="ai-macro-lbl">protein</div></div>
+          <div class="ai-macro-item"><div class="ai-macro-val">${Math.round(meal.fat)}g</div><div class="ai-macro-lbl">fat</div></div>
+        </div>
+        <div class="ai-macros-extra">
+          <div class="ai-macro-sm"><div class="ai-macro-sm-val">${Math.round(meal.carbs)}g</div><div class="ai-macro-sm-lbl">carbs</div></div>
+          <div class="ai-macro-sm"><div class="ai-macro-sm-val">${Math.round(nc)}g</div><div class="ai-macro-sm-lbl">net carbs</div></div>
+          <div class="ai-macro-sm"><div class="ai-macro-sm-val">${Math.round(meal.fibre||0)}g</div><div class="ai-macro-sm-lbl">fibre</div></div>
+          <div class="ai-macro-sm"><div class="ai-macro-sm-val">${Math.round(meal.sugar_alcohols||0)}g</div><div class="ai-macro-sm-lbl">sugar alc</div></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary btn-sm" onclick='confirmMeal(${JSON.stringify(JSON.stringify({...meal, photoData: null}))})'>Add to log</button>
+          <button class="btn btn-secondary btn-sm" onclick="document.getElementById('ai-result').style.display='none'">Re-analyse</button>
+        </div>
+      </div>
+    `;
+
+    // Store photo data separately to avoid JSON.stringify issues
+    resultEl.querySelector('.btn-primary').setAttribute('data-photo', state.pendingPhotoData || '');
+    resultEl.querySelector('.btn-primary').onclick = function() {
+      const m = JSON.parse(this.getAttribute('data-meal') || '{}');
+      m.photoData = this.getAttribute('data-photo') || null;
+      addMealToLog(m);
+    };
+    resultEl.querySelector('.btn-primary').setAttribute('data-meal', JSON.stringify({...meal}));
+
+  } catch(e) {
+    document.getElementById('ai-result').style.display = '';
+    document.getElementById('ai-result').innerHTML = `<div style="padding:12px;background:var(--red-light);border-radius:12px;font-size:13px;color:var(--red)">Could not analyse — please try again</div>`;
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = 'Analyse again';
+}
+
+function confirmMeal(jsonStr) {
+  const meal = JSON.parse(jsonStr);
+  meal.photoData = state.pendingPhotoData || null;
+  addMealToLog(meal);
+}
+
+function addMealToLog(meal) {
+  meal.time = new Date().toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' });
+  state.meals.push(meal);
+  save();
+  renderAll();
+  closeLogModal();
+  showToast('Meal added!');
+}
+
+// Pantry
+async function handlePantryPhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  showToast('Scanning photo…');
+  const reader = new FileReader();
+  reader.onload = async ev => {
+    const b64 = ev.target.result.split(',')[1];
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:500, messages:[{ role:'user', content:[
+          { type:'image', source:{ type:'base64', media_type:'image/jpeg', data:b64 }},
+          { type:'text', text:'List all visible food ingredients in this image. Return ONLY a JSON array of short ingredient name strings. No markdown.' }
+        ]}]})
+      });
+      const data = await res.json();
+      const raw = data.content.map(b => b.text||'').join('').replace(/```json|```/g,'').trim();
+      const items = JSON.parse(raw);
+      let added = 0;
+      items.forEach(item => { if (!state.pantry.includes(item)) { state.pantry.push(item); added++; } });
+      save();
+      renderPantry();
+      showToast(`Added ${added} ingredient${added !== 1 ? 's' : ''}`);
+    } catch(e) { showToast('Could not scan photo'); }
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+async function handleBarcodePhoto(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  showToast('Reading barcode…');
+  const reader = new FileReader();
+  reader.onload = async ev => {
+    const b64 = ev.target.result.split(',')[1];
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST',
+        headers:{ 'Content-Type':'application/json' },
+        body:JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:200, messages:[{ role:'user', content:[
+          { type:'image', source:{ type:'base64', media_type:'image/jpeg', data:b64 }},
+          { type:'text', text:'What food product is shown in this barcode/packaging image? Return ONLY JSON: {"name":"short product name"}. No markdown.' }
+        ]}]})
+      });
+      const data = await res.json();
+      const raw = data.content.map(b => b.text||'').join('').replace(/```json|```/g,'').trim();
+      const obj = JSON.parse(raw);
+      if (obj.name && !state.pantry.includes(obj.name)) {
+        state.pantry.push(obj.name);
+        save();
+        renderPantry();
+        showToast(`Added: ${obj.name}`);
+      }
+    } catch(e) { showToast('Could not read barcode'); }
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+function addPantryItem() {
+  const input = document.getElementById('pantry-input');
+  const val = input.value.trim();
+  if (val && !state.pantry.includes(val)) {
+    state.pantry.push(val);
+    save();
+    renderPantry();
+  }
+  input.value = '';
+}
+
+function removePantryItem(i) {
+  state.pantry.splice(i, 1);
+  save();
+  renderPantry();
+}
+
+function clearPantry() {
+  if (!state.pantry.length) return;
+  state.pantry = [];
+  save();
+  renderPantry();
+  showToast('Pantry cleared');
+}
+
+// Suggestions
+async function getSuggestions() {
+  const btn = document.getElementById('suggest-btn');
+  btn.disabled = true;
+  btn.innerHTML = `Finding meals <span class="dots"><span></span><span></span><span></span></span>`;
+
+  const t = totals();
+  const nc = netCarbs(t);
+  const { kcal: maxK, protein: minP, carbs: maxC, netcarbs: maxNC, fat: maxF, fibre: minFi } = state.targets;
+  const kcalLeft = Math.max(0, maxK - Math.round(t.kcal));
+  const protLeft = Math.max(0, minP - Math.round(t.protein));
+  const pantryList = state.pantry.length > 0 ? state.pantry.join(', ') : 'anything available';
+
+  const constraints = [];
+  if (maxC) constraints.push(`carbs under ${Math.max(0, maxC - Math.round(t.carbs))}g remaining`);
+  if (maxNC) constraints.push(`net carbs under ${Math.max(0, maxNC - Math.round(nc))}g remaining`);
+  if (maxF) constraints.push(`fat under ${Math.max(0, maxF - Math.round(t.fat))}g remaining`);
+  if (minFi) constraints.push(`still need ${Math.max(0, minFi - Math.round(t.fibre))}g fibre`);
+
+  const prompt = `Meal suggestions for the rest of my day:
+- Remaining calorie budget: ${kcalLeft} kcal
+- Protein still needed: ${protLeft}g
+- Ingredients at home: ${pantryList}
+- Dietary notes: no dairy protein, no pea protein, limited legumes, whole eggs fine, coconut yoghurt and almond milk fine
+${constraints.length ? '- Additional targets: ' + constraints.join(', ') : ''}
+
+Suggest 3 meals or snacks. Return ONLY a JSON array of objects with keys: name, kcal, protein, carbs, fat, fibre, sugar_alcohols, description (1 sentence, what to cook), emoji. No markdown.`;
+
+  const area = document.getElementById('suggestions-area');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json' },
+      body:JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1200, messages:[{ role:'user', content:prompt }] })
+    });
+    const data = await res.json();
+    const raw = data.content.map(b => b.text||'').join('').replace(/```json|```/g,'').trim();
+    const suggestions = JSON.parse(raw);
+
+    area.innerHTML = suggestions.map((s, i) => {
+      const nc = Math.max(0, (s.carbs||0) - (s.fibre||0) - (s.sugar_alcohols||0));
+      return `
+        <div class="suggestion-card">
+          <div class="sc-header">
+            <div class="sc-name">${s.emoji||'🍽️'} ${s.name}</div>
+            <div class="sc-kcal">${Math.round(s.kcal)} kcal</div>
+          </div>
+          <div class="sc-desc">${s.description}</div>
+          <div class="sc-macros">
+            <div class="sc-macro">Protein: <span>${Math.round(s.protein)}g</span></div>
+            <div class="sc-macro">Carbs: <span>${Math.round(s.carbs)}g</span></div>
+            <div class="sc-macro">Net carbs: <span>${Math.round(nc)}g</span></div>
+            <div class="sc-macro">Fat: <span>${Math.round(s.fat)}g</span></div>
+            <div class="sc-macro">Fibre: <span>${Math.round(s.fibre||0)}g</span></div>
+          </div>
+          <button class="sc-add" onclick='addSuggestion(${JSON.stringify(JSON.stringify(s))})'>+ Log this meal</button>
+        </div>
+      `;
+    }).join('');
+  } catch(e) {
+    area.innerHTML = '<div class="empty-state"><p>Could not load suggestions — please try again</p></div>';
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = 'Refresh suggestions';
+}
+
+function addSuggestion(jsonStr) {
+  const s = JSON.parse(jsonStr);
+  const meal = { name:s.name, kcal:s.kcal, protein:s.protein, carbs:s.carbs, fat:s.fat, fibre:s.fibre||0, sugar_alcohols:s.sugar_alcohols||0, emoji:s.emoji||'🍽️', photoData:null, time:new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}) };
+  state.meals.push(meal);
+  save();
+  renderAll();
+  showToast('Meal logged!');
+  document.getElementById('scroll-body').scrollTo({ top:0, behavior:'smooth' });
+}
+
+// Settings
+function openSettings() {
+  const { kcal, protein, carbs, netcarbs, fat, fibre } = state.targets;
+  document.getElementById('s-kcal').value = kcal || '';
+  document.getElementById('s-protein').value = protein || '';
+  document.getElementById('s-carbs').value = carbs || '';
+  document.getElementById('s-netcarbs').value = netcarbs || '';
+  document.getElementById('s-fat').value = fat || '';
+  document.getElementById('s-fibre').value = fibre || '';
+  document.getElementById('settings-modal').classList.add('open');
+}
+function closeSettings() { document.getElementById('settings-modal').classList.remove('open'); }
+function saveSettings() {
+  const get = id => { const v = parseInt(document.getElementById(id).value, 10); return isNaN(v) || v <= 0 ? null : v; };
+  state.targets = { kcal: get('s-kcal') || 1800, protein: get('s-protein') || 150, carbs: get('s-carbs'), netcarbs: get('s-netcarbs'), fat: get('s-fat'), fibre: get('s-fibre') };
+  save();
+  renderHeader();
+  closeSettings();
+  showToast('Targets saved');
+}
+
+// Toast
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2000);
+}
+
+// Close modals on backdrop tap
+document.querySelectorAll('.modal-overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+// Init
+load();
+renderAll();
+
+// Register service worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
